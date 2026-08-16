@@ -16,9 +16,9 @@ Para instalar a extensão, siga estes passos:
 
 1. Acesse o sistema SECAF do IBGE e abra a apuração do mês desejado
 2. Clique no ícone da extensão na barra de ferramentas
-3. Informe as horas presenciais obrigatórias por mês (a extensão sugere o valor detectado nos dias de férias e feriados, ajuste apenas se houver férias futuras ainda não registradas no SECAF)
-4. Confirme se deseja incluir a data de hoje no cálculo
-5. Um relatório é exibido com as horas devidas, as horas trabalhadas, o saldo do mês e o saldo diário necessário nos dias úteis restantes
+3. Um formulário abre já preenchido com os valores detectados na página: horas obrigatórias (padrão: 64), dias de férias e feriados/pontos facultativos — ajuste o que for preciso, por exemplo férias ainda não registradas no SECAF. Dias de meio período são marcados com "p" (ex.: 24p) e descontam 4h em vez de 8h
+4. Se estiver no mês atual, marque ou desmarque "Incluir as horas de hoje" (desmarque se você não está trabalhando mas o relógio do SECAF está contando)
+5. Clique em Calcular: o relatório mostra se você está à frente ou atrás do ritmo esperado, quanto falta cumprir no mês e a média necessária por dia útil restante. Ajuste os campos e recalcule quantas vezes quiser
 
 ## Recursos
 

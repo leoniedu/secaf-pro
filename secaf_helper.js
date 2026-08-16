@@ -11,7 +11,7 @@ function secaf() {
   // Get month information
   const elementoMes = document.querySelector("#SideNav > div:nth-child(1) > info-mes > div.d-flex.justify-content-between.align-items-center.mx-3.pb-3.text-center.dropdown.month-select > a");
   if (!elementoMes) {
-    alert("Não foi possível encontrar as informações de ano, mês e SIAPE.");
+    alert("SECAF-PRO: não foi possível ler o mês da apuração. Abra a apuração de um mês no SECAF e tente novamente.");
     return;
   }
 
@@ -25,7 +25,7 @@ function secaf() {
   // Get work days
   const elementoDiasUteis = document.querySelector("#SideNav > div:nth-child(1) > info-mes > div.mx-3.pb-3.work-days > span.work-days__number");
   if (!elementoDiasUteis) {
-    alert("Não foi possível encontrar a informação de dias úteis.");
+    alert("SECAF-PRO: não foi possível ler o número de dias úteis do mês na página.");
     return;
   }
   const diasUteis = parseInt(elementoDiasUteis.textContent.trim());
@@ -33,7 +33,7 @@ function secaf() {
   // Find the worked-hours table up front so vacation days can be autodetected
   const tabelaApuracao = document.querySelector("body > app-root > main-page > div > main > painel-apuracao > tabela-apuracao");
   if (!tabelaApuracao) {
-    alert("Não foi possível encontrar a tabela de apuração de horas.");
+    alert("SECAF-PRO: não foi possível encontrar a tabela de apuração de horas. Abra a apuração do mês no SECAF e tente novamente.");
     return;
   }
   const linhas = tabelaApuracao.querySelectorAll("tr");
@@ -70,109 +70,19 @@ function secaf() {
   // than once (e.g. a hidden template alongside the visible one), which
   // would otherwise double-count every scraped day.
   const diasFeriadosSet0 = new Set();
-  let diasFeriadosParciais = new Set();
+  const diasFeriadosParciaisDetectados = new Set();
   document.querySelectorAll(".holidays__number").forEach((elementoDia) => {
     const dia = parseInt(elementoDia.textContent.trim());
     if (isNaN(dia) || !ehDiaUtil(ano, mes, dia)) return;
     diasFeriadosSet0.add(dia);
     const textoDescricao = elementoDia.parentElement?.querySelector(".holidays__text")?.textContent || "";
     if (/após\s+as\s+\d{1,2}\s*horas/i.test(textoDescricao)) {
-      diasFeriadosParciais.add(dia);
+      diasFeriadosParciaisDetectados.add(dia);
     }
   });
-  const diasFeriados = Array.from(diasFeriadosSet0).sort((a, b) => a - b);
-  console.log(`Feriados listados na página: ${diasFeriados.join(", ") || "nenhum"}`);
-  console.log(`Feriados parciais (meio período): ${Array.from(diasFeriadosParciais).join(", ") || "nenhum"}`);
-
-  // Get required hours
-  const horasPresencial = pedirNumero("Número de horas presenciais obrigatórias por mês:", "64");
-  if (horasPresencial === null) return;
-
-  // Confirm the vacation days detected in the apuração table (shown
-  // summarized as ranges, e.g. "1-3,10"), same pattern as the holiday
-  // confirmation below: show what was found and let the user correct the
-  // full list — including days SECAF hasn't registered yet — with the same
-  // day-spec format.
-  let diasDeFerias = diasDeFeriasDetectados;
-  if (diasDeFeriasDetectados.length > 0) {
-    const usarFeriasDetectadas = confirm(
-      `Foram detectados os seguintes dias de férias na apuração: ${formatarDiasDoMes(diasDeFeriasDetectados)}.\nDeseja usar estes dias?\nClique em OK para usar os dias detectados ou em Cancelar para informar manualmente.`
-    );
-    if (!usarFeriasDetectadas) {
-      const feriasManualTexto = prompt(
-        "Dias (números) de férias no mês, ex: 10-20:",
-        formatarDiasDoMes(diasDeFeriasDetectados)
-      );
-      if (feriasManualTexto === null) return;
-      diasDeFerias = parsearDiasDoMes(feriasManualTexto, ultimoDiaMes) || [];
-    }
-  } else {
-    const feriasManualTexto = prompt(
-      "Dias de férias no mês, ex: 10-20. Deixe em branco se não houver:",
-      ""
-    );
-    if (feriasManualTexto === null) return;
-    diasDeFerias = parsearDiasDoMes(feriasManualTexto, ultimoDiaMes) || [];
-  }
-  const diasFerias = diasDeFerias.length;
-
-  // Confirm the holiday/ponto facultativo days read from the sidebar,
-  // same pattern as vacation above: show what was found (summarized as
-  // ranges) and let the user correct the full list with the day-spec
-  // format if the page's list is wrong or doesn't match this month. A day
-  // can be marked as half-day with a trailing "p" (e.g. "24p") for pontos
-  // facultativos not caught by the automatic "após as X horas" detection.
-  // diasSegundaASexta - diasUteis is shown only as a sanity-check hint,
-  // since diasUteis doesn't net out vacation days and is otherwise an
-  // independent number from the page's holiday list.
-  const feriadosCalculados = diasSegundaASexta - diasUteis;
-  let diasDeTodosFeriados = diasFeriados;
-  if (diasFeriados.length > 0) {
-    const usarFeriadosDetectados = confirm(
-      `Foram detectados os seguintes feriados/pontos facultativos: ${formatarDiasDeFeriados(diasFeriados, diasFeriadosParciais)} (esperado pelo dias úteis: ${feriadosCalculados}).\nDeseja usar estes dias?\nClique em OK para usar os dias detectados ou em Cancelar para informar manualmente.`
-    );
-    if (!usarFeriadosDetectados) {
-      const feriadosManualTexto = prompt(
-        `Dias (números) de feriados e pontos facultativos no mês. Marque meio período com "p", ex: 8,24p,25,31 (esperado: ${feriadosCalculados}):`,
-        formatarDiasDeFeriados(diasFeriados, diasFeriadosParciais)
-      );
-      if (feriadosManualTexto === null) return;
-      const resultado = parsearDiasDeFeriados(feriadosManualTexto, ultimoDiaMes);
-      diasDeTodosFeriados = resultado.dias.filter((dia) => ehDiaUtil(ano, mes, dia));
-      diasFeriadosParciais = resultado.diasParciais;
-    }
-  } else {
-    const feriadosManualTexto = prompt(
-      `Dias (números) de feriados e pontos facultativos no mês. Marque meio período com "p", ex: 8,24p,25,31 (esperado: ${feriadosCalculados}):`,
-      ""
-    );
-    if (feriadosManualTexto === null) return;
-    const resultado = parsearDiasDeFeriados(feriadosManualTexto, ultimoDiaMes);
-    diasDeTodosFeriados = resultado.dias.filter((dia) => ehDiaUtil(ano, mes, dia));
-    diasFeriadosParciais = resultado.diasParciais;
-  }
-  const feriadosEFacultativos = diasDeTodosFeriados.length;
-
-  // Split holidays into those inside vs. outside vacation. Only holidays
-  // outside vacation reduce the hours owed for presence: a holiday inside
-  // vacation lands on a day that (1 - diasFerias/ultimoDiaMes) already
-  // excludes from the requirement, so counting it again would double-discount.
-  const diasDeFeriasSet = new Set(diasDeFerias);
-  const diasDeFeriadosForaFerias = diasDeTodosFeriados.filter((dia) => !diasDeFeriasSet.has(dia));
-
-  // Afternoon-only pontos facultativos only free up half the working day,
-  // even though SECAF's diasUteis credits them as a full day off. This
-  // detail is only known for days that came from the scraped list, so a
-  // manually-typed day is always treated as a full day off.
-  const feriadosParciaisForaFerias = diasDeFeriadosForaFerias.filter((dia) => diasFeriadosParciais.has(dia)).length;
-  const feriadosIntegraisForaFerias = diasDeFeriadosForaFerias.length - feriadosParciaisForaFerias;
-
-  const horasDevidasMes0 = horasPresencial * (1 - diasFerias / ultimoDiaMes)
-    - feriadosIntegraisForaFerias * 8 - feriadosParciaisForaFerias * 4;
-  const horasDevidasMes = Math.max(horasDevidasMes0, 0);
-
-  // Get worked hours from table
-  let horasTrabalhadasMes = 0;
+  const diasFeriadosDetectados = Array.from(diasFeriadosSet0).sort((a, b) => a - b);
+  console.log(`Feriados listados na página: ${diasFeriadosDetectados.join(", ") || "nenhum"}`);
+  console.log(`Feriados parciais (meio período): ${Array.from(diasFeriadosParciaisDetectados).join(", ") || "nenhum"}`);
 
   // Find the row matching the current date, wherever it is in the table
   const dataAtual = new Date();
@@ -183,165 +93,363 @@ function secaf() {
     7: "JUL", 8: "AGO", 9: "SET", 10: "OUT", 11: "NOV", 12: "DEZ"
   };
   const regexHoje = new RegExp(`${diaAtual}${mesesAbrev[mesAtual]}`, 'i');
-
   const indiceHoje = diasCelulaData.findIndex((texto) => regexHoje.test(texto));
   const linhaHoje = indiceHoje >= 0 ? linhas[indiceHoje] : null;
 
-  let pularHoje = false;
-  if (linhaHoje) {
-    pularHoje = !confirm("Incluir a data de hoje?");
-  }
+  mostrarFormulario({
+    anoMes,
+    ano,
+    mes,
+    ultimoDiaMes,
+    diasSegundaASexta,
+    diasUteis,
+    linhas,
+    linhaHoje,
+    diasDeFeriasDetectados,
+    diasFeriadosDetectados,
+    diasFeriadosParciaisDetectados,
+    // diasSegundaASexta - diasUteis is shown only as a sanity-check hint,
+    // since diasUteis doesn't net out vacation days and is otherwise an
+    // independent number from the page's holiday list.
+    feriadosCalculados: diasSegundaASexta - diasUteis,
+  });
+}
 
-  // Process each row
-  linhas.forEach((linha, indice) => {
-    if (pularHoje && linha === linhaHoje) {
+// Build the single-modal form, prefilled with the detected values. The user
+// can fix any field (including days SECAF hasn't registered yet, with the
+// same "print pages" day-spec format) and recalculate as many times as
+// needed; the result table renders below the form.
+function mostrarFormulario(dados) {
+  const modalAnterior = document.getElementById('secaf-helper-modal');
+  if (modalAnterior) modalAnterior.remove();
+
+  const estiloRotulo = 'display:block;font-weight:600;font-size:13px;margin:12px 0 3px;color:#444;';
+  const estiloCampo = 'width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #ccc;border-radius:4px;font-size:13px;color:#333;';
+  const estiloDica = 'font-size:11px;color:#888;margin:3px 0 0;';
+
+  const modal = document.createElement('div');
+  modal.id = 'secaf-helper-modal';
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);z-index:9999;display:flex;justify-content:center;align-items:center;';
+
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'font-family:Arial,sans-serif;max-width:600px;width:90%;max-height:90vh;overflow-y:auto;padding:20px;border:1px solid #ccc;border-radius:5px;background-color:#f9f9f9;';
+  caixa.innerHTML = `
+    <h2 style="color:#333;text-align:center;margin-top:0;font-size:18px;">Horas Presenciais SECAF — ${formatarMes(dados.anoMes)}</h2>
+    <form id="secaf-form">
+      <details id="secaf-detalhes" open>
+      <summary id="secaf-sumario" style="cursor:pointer;font-size:13px;font-weight:600;color:#555;">Parâmetros do cálculo</summary>
+      <label style="${estiloRotulo}" for="secaf-horas">Horas presenciais obrigatórias no mês</label>
+      <input id="secaf-horas" type="text" inputmode="decimal" value="64" style="${estiloCampo}">
+
+      <label style="${estiloRotulo}" for="secaf-ferias">Dias de férias</label>
+      <input id="secaf-ferias" type="text" value="${formatarDiasDoMes(dados.diasDeFeriasDetectados)}" style="${estiloCampo}">
+      <p style="${estiloDica}">
+        Números separados por vírgula; use "-" para intervalos (ex.: 10-20 ou 5,10-15). Deixe em branco se não houver.
+        ${dados.diasDeFeriasDetectados.length > 0
+          ? 'Preenchido com os dias encontrados na apuração — inclua férias ainda não registradas no SECAF, se houver.'
+          : 'Nenhum dia de férias foi encontrado na apuração.'}
+      </p>
+
+      <label style="${estiloRotulo}" for="secaf-feriados">Feriados e pontos facultativos</label>
+      <input id="secaf-feriados" type="text" value="${formatarDiasDeFeriados(dados.diasFeriadosDetectados, dados.diasFeriadosParciaisDetectados)}" style="${estiloCampo}">
+      <p style="${estiloDica}">
+        Acrescente "p" a dias de meio período, como ponto facultativo após as 13h (ex.: 24p) — descontam 4h em vez de 8h.
+        Conferência: pelos dias úteis do SECAF, são esperados ${dados.feriadosCalculados} dia(s).
+      </p>
+
+      ${dados.linhaHoje ? `
+      <label style="display:flex;align-items:center;gap:8px;margin:14px 0 0;font-weight:600;font-size:13px;color:#444;cursor:pointer;">
+        <input id="secaf-hoje" type="checkbox" checked> Incluir as horas de hoje
+      </label>
+      <p style="${estiloDica}">Desmarque se você não está trabalhando mas o relógio do SECAF está contando.</p>` : ''}
+      </details>
+
+      <p id="secaf-erro" style="color:#d32f2f;font-size:12px;margin:12px 0 0;display:none;"></p>
+
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+        <button type="submit" style="padding:7px 22px;background-color:#1976d2;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Calcular</button>
+        <button type="button" id="secaf-fechar" style="padding:7px 22px;background-color:#f44336;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Fechar</button>
+      </div>
+    </form>
+    <div id="secaf-resultado"></div>
+  `;
+
+  modal.appendChild(caixa);
+  document.body.appendChild(modal);
+
+  caixa.querySelector('#secaf-fechar').onclick = () => modal.remove();
+  modal.addEventListener('click', (evento) => {
+    if (evento.target === modal) modal.remove();
+  });
+
+  const elementoErro = caixa.querySelector('#secaf-erro');
+  const areaResultado = caixa.querySelector('#secaf-resultado');
+  const mostrarErro = (mensagem) => {
+    elementoErro.textContent = mensagem;
+    elementoErro.style.display = 'block';
+    areaResultado.innerHTML = '';
+  };
+
+  caixa.querySelector('#secaf-form').addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    elementoErro.style.display = 'none';
+
+    const horasPresencial = parseFloat(caixa.querySelector('#secaf-horas').value.trim().replace(',', '.'));
+    if (isNaN(horasPresencial) || horasPresencial < 0) {
+      mostrarErro('Horas obrigatórias: informe um número maior ou igual a zero.');
+      return;
+    }
+
+    const feriasTexto = caixa.querySelector('#secaf-ferias').value;
+    let diasDeFerias = [];
+    if (feriasTexto.trim() !== '') {
+      diasDeFerias = parsearDiasDoMes(feriasTexto, dados.ultimoDiaMes);
+      if (!diasDeFerias) {
+        mostrarErro('Dias de férias: formato inválido. Use números separados por vírgula, ex.: 10-20.');
+        return;
+      }
+    }
+
+    const feriadosTexto = caixa.querySelector('#secaf-feriados').value;
+    let diasDeTodosFeriados = [];
+    let diasFeriadosParciais = new Set();
+    if (feriadosTexto.trim() !== '') {
+      const resultadoFeriados = parsearDiasDeFeriados(feriadosTexto, dados.ultimoDiaMes);
+      if (resultadoFeriados.dias.length === 0) {
+        mostrarErro('Feriados: formato inválido. Use números separados por vírgula, ex.: 8,24p,25.');
+        return;
+      }
+      diasDeTodosFeriados = resultadoFeriados.dias.filter((dia) => ehDiaUtil(dados.ano, dados.mes, dia));
+      diasFeriadosParciais = resultadoFeriados.diasParciais;
+    }
+
+    const caixaHoje = caixa.querySelector('#secaf-hoje');
+    const incluirHoje = caixaHoje ? caixaHoje.checked : true;
+
+    const resultado = calcularHoras(dados, {
+      horasPresencial,
+      diasDeFerias,
+      diasDeTodosFeriados,
+      diasFeriadosParciais,
+      incluirHoje,
+    });
+    areaResultado.innerHTML = renderizarResultado(dados, resultado);
+
+    // Fold the form to emphasize the result; the summary line keeps the
+    // chosen parameters visible and clicking it reopens the fields.
+    const partesResumo = [`${horasPresencial}h obrigatórias`];
+    if (diasDeFerias.length > 0) partesResumo.push(`férias ${formatarDiasDoMes(diasDeFerias)}`);
+    if (diasDeTodosFeriados.length > 0) partesResumo.push(`feriados ${formatarDiasDeFeriados(diasDeTodosFeriados, diasFeriadosParciais)}`);
+    if (caixaHoje) partesResumo.push(incluirHoje ? 'com hoje' : 'sem hoje');
+    caixa.querySelector('#secaf-sumario').textContent = `${partesResumo.join(' · ')} — clique para editar`;
+    caixa.querySelector('#secaf-detalhes').open = false;
+    areaResultado.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+}
+
+// Run the full calculation from the scraped page data plus the (possibly
+// user-corrected) form inputs. Pure computation, no DOM writes.
+function calcularHoras(dados, entradas) {
+  const { horasPresencial, diasDeFerias, diasDeTodosFeriados, diasFeriadosParciais, incluirHoje } = entradas;
+
+  // Split holidays into those inside vs. outside vacation. Only holidays
+  // outside vacation reduce the hours owed for presence: a holiday inside
+  // vacation lands on a day that (1 - diasFerias/ultimoDiaMes) already
+  // excludes from the requirement, so counting it again would double-discount.
+  const diasDeFeriasSet = new Set(diasDeFerias);
+  const diasDeFeriadosForaFerias = diasDeTodosFeriados.filter((dia) => !diasDeFeriasSet.has(dia));
+
+  // Afternoon-only pontos facultativos only free up half the working day,
+  // even though SECAF's diasUteis credits them as a full day off.
+  const feriadosParciaisForaFerias = diasDeFeriadosForaFerias.filter((dia) => diasFeriadosParciais.has(dia)).length;
+  const feriadosIntegraisForaFerias = diasDeFeriadosForaFerias.length - feriadosParciaisForaFerias;
+
+  const horasDevidasMes0 = horasPresencial * (1 - diasDeFerias.length / dados.ultimoDiaMes)
+    - feriadosIntegraisForaFerias * 8 - feriadosParciaisForaFerias * 4;
+  const horasDevidasMes = Math.max(horasDevidasMes0, 0);
+
+  // Get worked hours from table
+  let horasTrabalhadasMes = 0;
+  dados.linhas.forEach((linha, indice) => {
+    if (!incluirHoje && linha === dados.linhaHoje) {
       console.log("Pulando a linha da data atual.");
       return;
     }
 
-    // Find all elements with class movimentacao__horario-tempo
     const elementosHorario = linha.querySelectorAll(".movimentacao__horario-tempo");
-    if (elementosHorario.length === 0) {
-      console.log(`Linha ${indice}: Nenhum elemento de horário encontrado`);
-      return;
-    }
+    if (elementosHorario.length === 0) return;
 
-    // Get the last element
-    const ultimoElemento = elementosHorario[elementosHorario.length - 1];
-    const textoOriginal = ultimoElemento.textContent.trim();
-    console.log(`Linha ${indice}, último elemento: "${textoOriginal}"`);
-
-    // Extract hours and minutes
+    const textoOriginal = elementosHorario[elementosHorario.length - 1].textContent.trim();
     const match = textoOriginal.match(/(\d+)[h:](\d+)/);
     if (match) {
-      const horas = parseInt(match[1]) || 0;
-      const minutos = parseInt(match[2]) || 0;
-      console.log(`Extraído: ${horas}h${minutos}m`);
-      horasTrabalhadasMes += horas + (minutos / 60);
+      horasTrabalhadasMes += (parseInt(match[1]) || 0) + (parseInt(match[2]) || 0) / 60;
     } else {
-      console.log(`Não foi possível extrair horas de "${textoOriginal}"`);
+      console.log(`Linha ${indice}: não foi possível extrair horas de "${textoOriginal}"`);
     }
   });
-
   console.log(`Total de horas trabalhadas: ${horasTrabalhadasMes.toFixed(2)}`);
 
-  // Calculate hour balance
   const saldoHoras = horasDevidasMes - horasTrabalhadasMes;
 
-  // Calculate remaining weekdays in the viewed month (excluding holidays)
+  // Calculate remaining weekdays in the viewed month (excluding holidays
+  // and vacation days from the confirmed lists)
   const hoje = new Date();
   let primeiroDiaRestante;
-  if (ano === hoje.getFullYear() && mes === hoje.getMonth() + 1) {
+  if (dados.ano === hoje.getFullYear() && dados.mes === hoje.getMonth() + 1) {
     primeiroDiaRestante = hoje.getDate();
-  } else if (new Date(ano, mes - 1, 1) > hoje) {
+  } else if (new Date(dados.ano, dados.mes - 1, 1) > hoje) {
     primeiroDiaRestante = 1; // future month: all weekdays remain
   } else {
-    primeiroDiaRestante = ultimoDiaMes + 1; // past month: none remain
+    primeiroDiaRestante = dados.ultimoDiaMes + 1; // past month: none remain
   }
 
-  const diasFeriadosSet = new Set(diasFeriados);
-  let remainingWorkdays = 0;
-  for (let dayOfMonth = primeiroDiaRestante; dayOfMonth <= ultimoDiaMes; dayOfMonth++) {
-    const dateObject = new Date(ano, mes - 1, dayOfMonth);
-    const ehFimDeSemana = dateObject.getDay() === 0 || dateObject.getDay() === 6;
-    const ehFeriado = diasFeriadosSet.has(dayOfMonth);
-    const ehFerias = diasDeFeriasSet.has(dayOfMonth);
-    if (!ehFimDeSemana && !ehFeriado && !ehFerias) {
-      remainingWorkdays++;
+  const diasFeriadosSet = new Set(diasDeTodosFeriados);
+  let diasUteisRestantes = 0;
+  for (let diaDoMes = primeiroDiaRestante; diaDoMes <= dados.ultimoDiaMes; diaDoMes++) {
+    const diaSemana = new Date(dados.ano, dados.mes - 1, diaDoMes).getDay();
+    const ehFimDeSemana = diaSemana === 0 || diaSemana === 6;
+    if (!ehFimDeSemana && !diasFeriadosSet.has(diaDoMes) && !diasDeFeriasSet.has(diaDoMes)) {
+      diasUteisRestantes++;
     }
   }
 
-  const saldoHorasDia = saldoHoras > 0 && remainingWorkdays > 0 ? saldoHoras / remainingWorkdays : 0;
+  const saldoHorasDia = saldoHoras > 0 && diasUteisRestantes > 0 ? saldoHoras / diasUteisRestantes : 0;
 
-  // Create results HTML
-  const htmlResultado = `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9;">
-    <h2 style="color: #333; text-align: center;">Cálculo de Horas Presenciais SECAF</h2>
-    <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+  // Pace check: spread the month's required hours evenly over the effective
+  // workdays (same exclusions as above) and compare what should have been
+  // worked by now with what actually was. diasUteisRestantes counts today as
+  // remaining, so "elapsed" days are those strictly before today — unless the
+  // user chose to include today's hours, in which case today counts as
+  // elapsed too, keeping worked and expected on the same footing.
+  let diasUteisTotais = 0;
+  for (let diaDoMes = 1; diaDoMes <= dados.ultimoDiaMes; diaDoMes++) {
+    const diaSemana = new Date(dados.ano, dados.mes - 1, diaDoMes).getDay();
+    const ehFimDeSemana = diaSemana === 0 || diaSemana === 6;
+    if (!ehFimDeSemana && !diasFeriadosSet.has(diaDoMes) && !diasDeFeriasSet.has(diaDoMes)) {
+      diasUteisTotais++;
+    }
+  }
+  let diasUteisDecorridos = diasUteisTotais - diasUteisRestantes;
+  const ehMesAtual = dados.ano === hoje.getFullYear() && dados.mes === hoje.getMonth() + 1;
+  if (ehMesAtual && incluirHoje) {
+    const diaHoje = hoje.getDate();
+    const diaSemanaHoje = hoje.getDay();
+    if (diaSemanaHoje !== 0 && diaSemanaHoje !== 6 && !diasFeriadosSet.has(diaHoje) && !diasDeFeriasSet.has(diaHoje)) {
+      diasUteisDecorridos++;
+    }
+  }
+  const esperadoAteHoje = diasUteisTotais > 0
+    ? horasDevidasMes * Math.min(diasUteisDecorridos, diasUteisTotais) / diasUteisTotais
+    : 0;
+  const ritmoDelta = horasTrabalhadasMes - esperadoAteHoje;
+  const mesEncerrado = primeiroDiaRestante > dados.ultimoDiaMes;
+
+  return {
+    diasDeFerias,
+    diasDeTodosFeriados,
+    diasDeFeriadosForaFerias,
+    feriadosParciaisForaFerias,
+    feriadosIntegraisForaFerias,
+    horasDevidasMes,
+    horasTrabalhadasMes,
+    saldoHoras,
+    diasUteisRestantes,
+    saldoHorasDia,
+    esperadoAteHoje,
+    ritmoDelta,
+    mesEncerrado,
+  };
+}
+
+// Render the result shown below the form: a headline saying whether the
+// worker is ahead of or behind the even-pace expectation, then the month
+// numbers, then the day-count details in a subdued block.
+function renderizarResultado(dados, resultado) {
+  const {
+    diasDeFerias, diasDeTodosFeriados, diasDeFeriadosForaFerias,
+    feriadosParciaisForaFerias, feriadosIntegraisForaFerias,
+    horasDevidasMes, horasTrabalhadasMes, saldoHoras, diasUteisRestantes, saldoHorasDia,
+    esperadoAteHoje, ritmoDelta, mesEncerrado,
+  } = resultado;
+  const feriadosEFacultativos = diasDeTodosFeriados.length;
+
+  // Under a minute of difference counts as on pace
+  const limiar = 1 / 60;
+  let situacaoTexto, situacaoCor, situacaoDetalhe;
+  if (mesEncerrado) {
+    if (saldoHoras > limiar) {
+      situacaoTexto = `Mês encerrado — faltaram ${formatarHorasMinutos(saldoHoras)}`;
+      situacaoCor = '#c62828';
+    } else {
+      situacaoTexto = `Mês encerrado — meta cumprida${saldoHoras < -limiar ? ` (${formatarHorasMinutos(-saldoHoras)} acima)` : ''}`;
+      situacaoCor = '#2e7d32';
+    }
+    situacaoDetalhe = '';
+  } else {
+    if (ritmoDelta < -limiar) {
+      situacaoTexto = `Você está ${formatarHorasMinutos(-ritmoDelta)} atrás do ritmo`;
+      situacaoCor = '#c62828';
+    } else if (ritmoDelta > limiar) {
+      situacaoTexto = `Você está ${formatarHorasMinutos(ritmoDelta)} à frente do ritmo`;
+      situacaoCor = '#2e7d32';
+    } else {
+      situacaoTexto = 'Você está no ritmo';
+      situacaoCor = '#2e7d32';
+    }
+    situacaoDetalhe = `esperado até hoje: ${formatarHorasMinutos(esperadoAteHoje)} · trabalhado: ${formatarHorasMinutos(horasTrabalhadasMes)}`;
+  }
+
+  const estCel = 'padding: 7px 8px; border: 1px solid #ddd; font-size: 13px;';
+  const estCelDetalhe = 'padding: 6px 8px; border: 1px solid #e5e5e5; font-size: 12px; color: #777;';
+
+  return `
+    <div style="margin-top: 18px; padding: 12px; border-radius: 5px; background-color: ${situacaoCor}18; border: 1px solid ${situacaoCor}; text-align: center;">
+      <div style="font-size: 16px; font-weight: bold; color: ${situacaoCor};">${situacaoTexto}</div>
+      ${situacaoDetalhe ? `<div style="font-size: 11px; color: #666; margin-top: 4px;">${situacaoDetalhe}</div>` : ''}
+    </div>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 12px;">
       <tr>
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Ano/Mês</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">${formatarMes(anoMes)}</td>
-      </tr>
-      <tr style="background-color: #f2f2f2;">
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Dias de segunda a sexta</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">${diasSegundaASexta}</td>
-      </tr>
-      <tr style="background-color: #f2f2f2;">
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Feriados e pontos facultativos</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">
-          ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDoMes(diasDeTodosFeriados)})` : ''}
-          ${diasDeFeriadosForaFerias.length < feriadosEFacultativos ? ` — ${feriadosEFacultativos - diasDeFeriadosForaFerias.length} durante as férias` : ''}
-          ${feriadosParciaisForaFerias > 0 ? `, ${feriadosIntegraisForaFerias} integral(is) + ${feriadosParciaisForaFerias} parcial(is) descontado(s)` : ''}
+        <td style="${estCel} font-weight: bold;">Falta cumprir no mês</td>
+        <td style="${estCel} color: ${saldoHoras > limiar ? '#c62828' : '#2e7d32'};">
+          ${saldoHoras > limiar ? formatarHorasMinutos(saldoHoras) : `Meta cumprida${saldoHoras < -limiar ? ` (${formatarHorasMinutos(-saldoHoras)} acima)` : ''}`}
         </td>
       </tr>
-      <tr>
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Dias de férias</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">${diasFerias}${diasFerias > 0 ? ` (${formatarDiasDoMes(diasDeFerias)})` : ''}</td>
-      </tr>
+      ${saldoHoras > 0 && diasUteisRestantes > 0 ? `
       <tr style="background-color: #f2f2f2;">
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Horas presenciais devidas</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">${formatarHorasMinutos(horasDevidasMes)}</td>
-      </tr>
-      <tr>
-        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Horas presenciais trabalhadas</td>
-        <td style="padding: 8px; border: 1px solid #ddd;">${formatarHorasMinutos(horasTrabalhadasMes)}</td>
-      </tr>
-      <tr style="background-color: #e6f7ff; font-weight: bold;">
-        <td style="padding: 8px; border: 1px solid #ddd;">Saldo de horas</td>
-        <td style="padding: 8px; border: 1px solid #ddd; color: ${saldoHoras > 0 ? 'red' : 'green'};">
-          ${formatarHorasMinutos(Math.abs(saldoHoras))} ${saldoHoras > 0 ? '(faltam horas)' : '(horas excedentes)'}
-        </td>
-      </tr>
-      ${saldoHoras > 0 && remainingWorkdays > 0 ? `
-      <tr style="background-color: #f0f8ff; font-weight: bold;">
-        <td style="padding: 8px; border: 1px solid #ddd;">Saldo diário (${remainingWorkdays} dias úteis restantes*)</td>
-        <td style="padding: 8px; border: 1px solid #ddd; color: ${saldoHorasDia > 0 ? 'red' : 'green'};">
-          ${formatarHorasMinutos(saldoHorasDia)}
-        </td>
+        <td style="${estCel} font-weight: bold;">Média necessária por dia útil restante (${diasUteisRestantes} dia(s)*)</td>
+        <td style="${estCel}">${formatarHorasMinutos(saldoHorasDia)}</td>
       </tr>` : ''}
+      <tr>
+        <td style="${estCel} font-weight: bold;">Horas presenciais devidas no mês</td>
+        <td style="${estCel}">${formatarHorasMinutos(horasDevidasMes)}</td>
+      </tr>
+      <tr style="background-color: #f2f2f2;">
+        <td style="${estCel} font-weight: bold;">Horas presenciais trabalhadas</td>
+        <td style="${estCel}">${formatarHorasMinutos(horasTrabalhadasMes)}</td>
+      </tr>
+      <tr>
+        <td style="${estCelDetalhe}">Dias de segunda a sexta</td>
+        <td style="${estCelDetalhe}">${dados.diasSegundaASexta}</td>
+      </tr>
+      <tr>
+        <td style="${estCelDetalhe}">Feriados e pontos facultativos</td>
+        <td style="${estCelDetalhe}">
+          ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDoMes(diasDeTodosFeriados)})` : ''}
+          ${diasDeFeriadosForaFerias.length < feriadosEFacultativos ? `<br>${feriadosEFacultativos - diasDeFeriadosForaFerias.length} durante as férias (sem desconto extra)` : ''}
+          ${feriadosParciaisForaFerias > 0 ? `<br>${feriadosParciaisForaFerias} de meio período (desconto de 4h)` : ''}
+        </td>
+      </tr>
+      <tr>
+        <td style="${estCelDetalhe}">Dias de férias</td>
+        <td style="${estCelDetalhe}">${diasDeFerias.length}${diasDeFerias.length > 0 ? ` (${formatarDiasDoMes(diasDeFerias)})` : ''}</td>
+      </tr>
     </table>
-    <p style="margin-top: 20px; font-size: 12px; color: #666; text-align: center;">
-      *Dias úteis restantes já excluem feriados, pontos facultativos e férias já registradas<br>
-      Cálculo baseado nas regras do PGD 2.0 do IBGE.<br>
+    <p style="margin-top: 14px; font-size: 11px; color: #888; text-align: center;">
+      *Dias úteis restantes já excluem feriados, pontos facultativos e férias informados acima<br>
+      Ritmo = horas devidas distribuídas igualmente pelos dias úteis do mês. Cálculo baseado nas regras do PGD 2.0 do IBGE.<br>
       SECAF-PRO - Extensão não oficial para o Chrome
     </p>
-  </div>`;
-
-  // Create modal (replacing any previous one)
-  const modalAnterior = document.getElementById('secaf-helper-modal');
-  if (modalAnterior) modalAnterior.remove();
-
-  const modal = document.createElement('div');
-  modal.id = 'secaf-helper-modal';
-  modal.style.position = 'fixed';
-  modal.style.top = '0';
-  modal.style.left = '0';
-  modal.style.width = '100%';
-  modal.style.height = '100%';
-  modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
-  modal.style.zIndex = '9999';
-  modal.style.display = 'flex';
-  modal.style.justifyContent = 'center';
-  modal.style.alignItems = 'center';
-  modal.innerHTML = htmlResultado;
-
-  // Add close button
-  const botaoFechar = document.createElement('button');
-  botaoFechar.innerText = 'Fechar';
-  botaoFechar.style.position = 'absolute';
-  botaoFechar.style.top = '10px';
-  botaoFechar.style.right = '10px';
-  botaoFechar.style.padding = '5px 10px';
-  botaoFechar.style.backgroundColor = '#f44336';
-  botaoFechar.style.color = 'white';
-  botaoFechar.style.border = 'none';
-  botaoFechar.style.borderRadius = '3px';
-  botaoFechar.style.cursor = 'pointer';
-  botaoFechar.onclick = function() {
-    document.body.removeChild(modal);
-  };
-
-  modal.querySelector('div').appendChild(botaoFechar);
-  document.body.appendChild(modal);
+  `;
 }
 
 // Helper function to check whether a given day-of-month is a weekday
@@ -395,9 +503,9 @@ function parsearDiasDeFeriados(texto, ultimoDiaMes) {
 }
 
 // Helper function to render an array of day numbers back into "print
-// pages" style text (e.g. [1,2,3,5] -> "1-3,5"), for prefilling a prompt
-// that parsearDiasDoMes will read back. Sorts and dedupes defensively,
-// since callers may pass an unsorted, DOM-scraped array.
+// pages" style text (e.g. [1,2,3,5] -> "1-3,5"), for prefilling a form
+// field that parsearDiasDoMes will read back. Sorts and dedupes
+// defensively, since callers may pass an unsorted, DOM-scraped array.
 function formatarDiasDoMes(diasEntrada) {
   const dias = Array.from(new Set(diasEntrada)).sort((a, b) => a - b);
   if (dias.length === 0) return "";
@@ -441,17 +549,6 @@ function calcularDiasSegundaASexta(ano, mes) {
   }
 
   return contador;
-}
-
-// Helper function to prompt for a non-negative number, re-asking until valid
-function pedirNumero(mensagem, padrao) {
-  while (true) {
-    const resposta = prompt(mensagem, padrao);
-    if (resposta === null) return null;
-    const numero = parseFloat(resposta.trim().replace(",", "."));
-    if (!isNaN(numero) && numero >= 0) return numero;
-    alert("Valor inválido. Informe um número maior ou igual a zero.");
-  }
 }
 
 // Helper function to format year/month

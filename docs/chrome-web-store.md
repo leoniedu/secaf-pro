@@ -37,8 +37,8 @@ Envie esse ZIP em **Developer Dashboard → Items → New Item**.
 > Como usar:
 > 1. Acesse o sistema SECAF e abra a apuração do mês desejado.
 > 2. Clique no ícone da extensão.
-> 3. Informe as horas presenciais obrigatórias, dias de férias e feriados (a extensão sugere valores detectados automaticamente).
-> 4. Um relatório é exibido com as horas devidas, as horas trabalhadas, o saldo do mês e o saldo diário necessário nos dias úteis restantes.
+> 3. Um formulário abre já preenchido com os valores detectados (horas obrigatórias, férias e feriados) — ajuste se necessário.
+> 4. Clique em Calcular: o relatório mostra se você está à frente ou atrás do ritmo esperado, quanto falta cumprir no mês e a média necessária por dia útil restante.
 >
 > Recursos:
 > • Detecção automática de feriados e pontos facultativos a partir dos dias úteis do mês
