@@ -134,7 +134,10 @@ function mostrarFormulario(dados) {
   const caixa = document.createElement('div');
   caixa.style.cssText = 'font-family:Arial,sans-serif;max-width:600px;width:90%;max-height:90vh;overflow-y:auto;padding:20px;border:1px solid #ccc;border-radius:5px;background-color:#f9f9f9;';
   caixa.innerHTML = `
-    <h2 style="color:#333;text-align:center;margin-top:0;font-size:18px;">Horas Presenciais SECAF — ${formatarMes(dados.anoMes)}</h2>
+    <div style="position:relative;">
+      <h2 style="color:#333;text-align:center;margin-top:0;font-size:18px;">Horas Presenciais SECAF — ${formatarMes(dados.anoMes)}</h2>
+      <button type="button" id="secaf-fechar" aria-label="Fechar" title="Fechar" style="position:absolute;top:-10px;right:-10px;background:none;border:none;font-size:24px;line-height:1;color:#888;cursor:pointer;padding:4px 8px;">×</button>
+    </div>
     <form id="secaf-form">
       <details id="secaf-detalhes" open>
       <summary id="secaf-sumario" style="cursor:pointer;font-size:13px;font-weight:600;color:#555;">Parâmetros do cálculo</summary>
@@ -162,14 +165,13 @@ function mostrarFormulario(dados) {
         <input id="secaf-hoje" type="checkbox" checked> Incluir as horas de hoje
       </label>
       <p style="${estiloDica}">Desmarque se você não está trabalhando mas o relógio do SECAF está contando.</p>` : ''}
-      </details>
 
       <p id="secaf-erro" style="color:#d32f2f;font-size:12px;margin:12px 0 0;display:none;"></p>
 
-      <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+      <div style="display:flex;justify-content:center;margin-top:14px;">
         <button type="submit" style="padding:7px 22px;background-color:#1976d2;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Calcular</button>
-        <button type="button" id="secaf-fechar" style="padding:7px 22px;background-color:#f44336;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Fechar</button>
       </div>
+      </details>
     </form>
     <div id="secaf-resultado"></div>
   `;
@@ -188,6 +190,7 @@ function mostrarFormulario(dados) {
     elementoErro.textContent = mensagem;
     elementoErro.style.display = 'block';
     areaResultado.innerHTML = '';
+    caixa.querySelector('#secaf-detalhes').open = true;
   };
 
   caixa.querySelector('#secaf-form').addEventListener('submit', (evento) => {
@@ -245,6 +248,9 @@ function mostrarFormulario(dados) {
     caixa.querySelector('#secaf-detalhes').open = false;
     areaResultado.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
+
+  // The detected values are usually right, so show the result right away
+  caixa.querySelector('#secaf-form').requestSubmit();
 }
 
 // Run the full calculation from the scraped page data plus the (possibly
@@ -361,93 +367,103 @@ function calcularHoras(dados, entradas) {
   };
 }
 
-// Render the result shown below the form: a headline saying whether the
-// worker is ahead of or behind the even-pace expectation, then the month
-// numbers, then the day-count details in a subdued block.
+// Render the result shown below the form: a hero with the hours still owed
+// and the daily average needed, plus the pace as a secondary line; then the
+// owed/worked totals; then the day counts folded away under "Detalhes".
 function renderizarResultado(dados, resultado) {
   const {
     diasDeFerias, diasDeTodosFeriados, diasDeFeriadosForaFerias,
-    feriadosParciaisForaFerias, feriadosIntegraisForaFerias,
+    feriadosParciaisForaFerias,
     horasDevidasMes, horasTrabalhadasMes, saldoHoras, diasUteisRestantes, saldoHorasDia,
     esperadoAteHoje, ritmoDelta, mesEncerrado,
   } = resultado;
   const feriadosEFacultativos = diasDeTodosFeriados.length;
 
-  // Under a minute of difference counts as on pace
+  // Under a minute of difference counts as zero
   const limiar = 1 / 60;
-  let situacaoTexto, situacaoCor, situacaoDetalhe;
-  if (mesEncerrado) {
-    if (saldoHoras > limiar) {
-      situacaoTexto = `Mês encerrado — faltaram ${formatarHorasMinutos(saldoHoras)}`;
-      situacaoCor = '#c62828';
-    } else {
-      situacaoTexto = `Mês encerrado — meta cumprida${saldoHoras < -limiar ? ` (${formatarHorasMinutos(-saldoHoras)} acima)` : ''}`;
-      situacaoCor = '#2e7d32';
-    }
-    situacaoDetalhe = '';
+  const verde = '#2e7d32';
+  const vermelho = '#c62828';
+
+  let titulo, tituloCor;
+  let subtitulo = '';
+  let linhaRitmo = '';
+  if (saldoHoras <= limiar) {
+    titulo = `Meta cumprida${saldoHoras < -limiar ? ` (${formatarHorasMinutos(-saldoHoras)} acima)` : ''}`;
+    tituloCor = verde;
+    if (mesEncerrado) subtitulo = 'Mês encerrado';
+  } else if (mesEncerrado) {
+    titulo = `Faltaram ${formatarHorasMinutos(saldoHoras)}`;
+    tituloCor = vermelho;
+    subtitulo = 'Mês encerrado';
   } else {
+    titulo = `Faltam ${formatarHorasMinutos(saldoHoras)}`;
+    tituloCor = '#222';
+    subtitulo = diasUteisRestantes > 0
+      ? `${formatarHorasMinutos(saldoHorasDia)} por dia · ${diasUteisRestantes} ${diasUteisRestantes === 1 ? 'dia útil restante' : 'dias úteis restantes'}`
+      : 'Nenhum dia útil restante no mês';
+    let ritmoTexto, ritmoCor;
     if (ritmoDelta < -limiar) {
-      situacaoTexto = `Você está ${formatarHorasMinutos(-ritmoDelta)} atrás do ritmo`;
-      situacaoCor = '#c62828';
+      ritmoTexto = `${formatarHorasMinutos(-ritmoDelta)} atrás do ritmo`;
+      ritmoCor = vermelho;
     } else if (ritmoDelta > limiar) {
-      situacaoTexto = `Você está ${formatarHorasMinutos(ritmoDelta)} à frente do ritmo`;
-      situacaoCor = '#2e7d32';
+      ritmoTexto = `${formatarHorasMinutos(ritmoDelta)} à frente do ritmo`;
+      ritmoCor = verde;
     } else {
-      situacaoTexto = 'Você está no ritmo';
-      situacaoCor = '#2e7d32';
+      ritmoTexto = 'No ritmo';
+      ritmoCor = verde;
     }
-    situacaoDetalhe = `esperado até hoje: ${formatarHorasMinutos(esperadoAteHoje)} · trabalhado: ${formatarHorasMinutos(horasTrabalhadasMes)}`;
+    linhaRitmo = `<span style="color:${ritmoCor};font-weight:600;">● ${ritmoTexto}</span>
+      <span style="color:#777;">(esperado até hoje: ${formatarHorasMinutos(esperadoAteHoje)})</span>`;
   }
 
-  const estCel = 'padding: 7px 8px; border: 1px solid #ddd; font-size: 13px;';
-  const estCelDetalhe = 'padding: 6px 8px; border: 1px solid #e5e5e5; font-size: 12px; color: #777;';
+  const estTotal = 'flex:1;padding:8px;border:1px solid #e5e5e5;border-radius:6px;background:#fff;text-align:center;';
+  const estTotalRotulo = 'font-size:11px;color:#777;text-transform:uppercase;letter-spacing:0.03em;';
+  const estTotalValor = 'font-size:17px;font-weight:600;color:#333;margin-top:2px;';
+  const estCelDetalhe = 'padding:5px 8px;border:1px solid #e5e5e5;';
 
   return `
-    <div style="margin-top: 18px; padding: 12px; border-radius: 5px; background-color: ${situacaoCor}18; border: 1px solid ${situacaoCor}; text-align: center;">
-      <div style="font-size: 16px; font-weight: bold; color: ${situacaoCor};">${situacaoTexto}</div>
-      ${situacaoDetalhe ? `<div style="font-size: 11px; color: #666; margin-top: 4px;">${situacaoDetalhe}</div>` : ''}
+    <div style="margin-top:16px;padding:18px 12px;border-radius:6px;background:#fff;border:1px solid #ddd;text-align:center;">
+      <div style="font-size:30px;font-weight:bold;color:${tituloCor};">${titulo}</div>
+      ${subtitulo ? `<div style="font-size:15px;color:#444;margin-top:6px;">${subtitulo}</div>` : ''}
+      ${linhaRitmo ? `<div style="font-size:13px;margin-top:10px;">${linhaRitmo}</div>` : ''}
     </div>
-    <table style="width: 100%; border-collapse: collapse; margin-top: 12px;">
-      <tr>
-        <td style="${estCel} font-weight: bold;">Falta cumprir no mês</td>
-        <td style="${estCel} color: ${saldoHoras > limiar ? '#c62828' : '#2e7d32'};">
-          ${saldoHoras > limiar ? formatarHorasMinutos(saldoHoras) : `Meta cumprida${saldoHoras < -limiar ? ` (${formatarHorasMinutos(-saldoHoras)} acima)` : ''}`}
-        </td>
-      </tr>
-      ${saldoHoras > 0 && diasUteisRestantes > 0 ? `
-      <tr style="background-color: #f2f2f2;">
-        <td style="${estCel} font-weight: bold;">Média necessária por dia útil restante (${diasUteisRestantes} dia(s)*)</td>
-        <td style="${estCel}">${formatarHorasMinutos(saldoHorasDia)}</td>
-      </tr>` : ''}
-      <tr>
-        <td style="${estCel} font-weight: bold;">Horas presenciais devidas no mês</td>
-        <td style="${estCel}">${formatarHorasMinutos(horasDevidasMes)}</td>
-      </tr>
-      <tr style="background-color: #f2f2f2;">
-        <td style="${estCel} font-weight: bold;">Horas presenciais trabalhadas</td>
-        <td style="${estCel}">${formatarHorasMinutos(horasTrabalhadasMes)}</td>
-      </tr>
-      <tr>
-        <td style="${estCelDetalhe}">Dias de segunda a sexta</td>
-        <td style="${estCelDetalhe}">${dados.diasSegundaASexta}</td>
-      </tr>
-      <tr>
-        <td style="${estCelDetalhe}">Feriados e pontos facultativos</td>
-        <td style="${estCelDetalhe}">
-          ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDoMes(diasDeTodosFeriados)})` : ''}
-          ${diasDeFeriadosForaFerias.length < feriadosEFacultativos ? `<br>${feriadosEFacultativos - diasDeFeriadosForaFerias.length} durante as férias (sem desconto extra)` : ''}
-          ${feriadosParciaisForaFerias > 0 ? `<br>${feriadosParciaisForaFerias} de meio período (desconto de 4h)` : ''}
-        </td>
-      </tr>
-      <tr>
-        <td style="${estCelDetalhe}">Dias de férias</td>
-        <td style="${estCelDetalhe}">${diasDeFerias.length}${diasDeFerias.length > 0 ? ` (${formatarDiasDoMes(diasDeFerias)})` : ''}</td>
-      </tr>
-    </table>
-    <p style="margin-top: 14px; font-size: 11px; color: #888; text-align: center;">
-      *Dias úteis restantes já excluem feriados, pontos facultativos e férias informados acima<br>
-      Ritmo = horas devidas distribuídas igualmente pelos dias úteis do mês. Cálculo baseado nas regras do PGD 2.0 do IBGE.<br>
-      SECAF-PRO - Extensão não oficial para o Chrome
+    <div style="display:flex;gap:10px;margin-top:10px;">
+      <div style="${estTotal}">
+        <div style="${estTotalRotulo}">Devidas no mês</div>
+        <div style="${estTotalValor}">${formatarHorasMinutos(horasDevidasMes)}</div>
+      </div>
+      <div style="${estTotal}">
+        <div style="${estTotalRotulo}">Trabalhadas</div>
+        <div style="${estTotalValor}">${formatarHorasMinutos(horasTrabalhadasMes)}</div>
+      </div>
+    </div>
+    <details style="margin-top:12px;font-size:12px;color:#666;">
+      <summary style="cursor:pointer;font-weight:600;color:#555;">Detalhes</summary>
+      <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+        <tr>
+          <td style="${estCelDetalhe}">Dias de segunda a sexta</td>
+          <td style="${estCelDetalhe}">${dados.diasSegundaASexta}</td>
+        </tr>
+        <tr>
+          <td style="${estCelDetalhe}">Feriados e pontos facultativos</td>
+          <td style="${estCelDetalhe}">
+            ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDoMes(diasDeTodosFeriados)})` : ''}
+            ${diasDeFeriadosForaFerias.length < feriadosEFacultativos ? `<br>${feriadosEFacultativos - diasDeFeriadosForaFerias.length} durante as férias (sem desconto extra)` : ''}
+            ${feriadosParciaisForaFerias > 0 ? `<br>${feriadosParciaisForaFerias} de meio período (desconto de 4h)` : ''}
+          </td>
+        </tr>
+        <tr>
+          <td style="${estCelDetalhe}">Dias de férias</td>
+          <td style="${estCelDetalhe}">${diasDeFerias.length}${diasDeFerias.length > 0 ? ` (${formatarDiasDoMes(diasDeFerias)})` : ''}</td>
+        </tr>
+      </table>
+      <p style="margin:8px 0 0;font-size:11px;color:#888;">
+        Dias úteis restantes excluem feriados, pontos facultativos e férias informados acima.
+        Ritmo = horas devidas distribuídas igualmente pelos dias úteis do mês.
+      </p>
+    </details>
+    <p style="margin:14px 0 0;font-size:11px;color:#999;text-align:center;">
+      SECAF-PRO — extensão não oficial para o Chrome · regras do PGD 2.0 do IBGE
     </p>
   `;
 }
@@ -559,12 +575,15 @@ function formatarMes(anoMes) {
   return `${meses[parseInt(mes) - 1]} de ${ano}`;
 }
 
-// Helper function to format decimal hours as hours and minutes
+// Helper function to format decimal hours the Brazilian way: "39h50",
+// "48h" for whole hours, "45min" under one hour
 function formatarHorasMinutos(horasDecimais) {
   const totalMinutos = Math.round(horasDecimais * 60);
   const horas = Math.floor(totalMinutos / 60);
   const minutos = totalMinutos % 60;
-  return `${horas}h${minutos.toString().padStart(2, '0')}min`;
+  if (horas === 0) return `${minutos}min`;
+  if (minutos === 0) return `${horas}h`;
+  return `${horas}h${minutos.toString().padStart(2, '0')}`;
 }
 
 // Execute the main function
