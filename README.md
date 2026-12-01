@@ -53,7 +53,7 @@ Para contribuir com o desenvolvimento desta extensão:
 
 1. Clone este repositório e ative os hooks do projeto: `git config core.hooksPath githooks`
 2. Faça suas alterações
-3. Teste a extensão localmente seguindo as instruções de instalação
+3. Rode os testes do motor de cálculo com `bun test` (simulam meses com feriados, férias, horas trabalhadas e entradas do formulário e comparam o resultado com um modelo independente das regras) e teste a extensão localmente seguindo as instruções de instalação
 4. Envie um pull request com suas melhorias
 
 A cada push, o hook `githooks/pre-push` incrementa a versão em `manifest.json` e gera novamente `dist/secaf-pro.zip`, o pacote enviado à Chrome Web Store.
