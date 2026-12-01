@@ -36,13 +36,14 @@ zip -r dist/secaf-pro.zip manifest.json background.js secaf_helper.js error.html
 > Como usar:
 > 1. Acesse o sistema SECAF e abra a apuração do mês desejado.
 > 2. Clique no ícone da extensão.
-> 3. O resultado aparece na hora: quanto falta cumprir no mês, a média necessária por dia útil restante e se você está à frente ou atrás do ritmo esperado.
+> 3. O resultado aparece na hora: quanto falta cumprir no mês, a média necessária por dia útil restante, quanto falta trabalhar hoje e se você está à frente ou atrás do ritmo esperado.
 > 4. Se precisar, ajuste os valores detectados (horas obrigatórias, férias e feriados) e clique em Calcular.
 >
 > Recursos:
 > • Resultado imediato ao clicar no ícone, com destaque para quanto falta cumprir e a média necessária por dia útil restante
-> • Indicador de ritmo: mostra se você está à frente ou atrás das horas esperadas até hoje
-> • Detecção automática dos feriados e pontos facultativos listados no SECAF, inclusive os de meio período (ex.: ponto facultativo após as 13h), que descontam 4h em vez de 8h
+> • Meta do dia: mostra quanto ainda falta trabalhar hoje, já descontando as horas de hoje
+> • Indicador de ritmo: mostra se você está à frente ou atrás das horas esperadas até ontem
+> • Detecção automática dos feriados e pontos facultativos listados no SECAF, inclusive os de meio período (ex.: ponto facultativo após as 13h), que descontam 4h em vez de 8h e contam como meio dia na média diária
 > • Detecção automática dos dias de férias já registrados na apuração do mês (permite ajuste manual para férias futuras ainda não lançadas no SECAF)
 > • Cruzamento automático entre a lista de feriados e os dias de férias, para não descontar duas vezes um feriado que cai durante as férias
 > • Opção de incluir ou não o dia de hoje no cálculo

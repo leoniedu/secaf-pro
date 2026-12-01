@@ -18,16 +18,17 @@ Para instalar a extensão, siga estes passos:
 
 1. Acesse o sistema SECAF do IBGE e abra a apuração do mês desejado
 2. Clique no ícone da extensão na barra de ferramentas
-3. O resultado aparece na hora, calculado com os valores detectados na página: quanto falta cumprir no mês, a média necessária por dia útil restante e se você está à frente ou atrás do ritmo esperado
-4. Para ajustar, clique na linha de parâmetros acima do resultado: horas obrigatórias (padrão: 64), dias de férias (por exemplo, férias ainda não registradas no SECAF) e feriados/pontos facultativos. Dias de meio período são marcados com "p" (ex.: 24p) e descontam 4h em vez de 8h. No mês atual, desmarque "Incluir as horas de hoje" se você não está trabalhando mas o relógio do SECAF está contando. Clique em Calcular para recalcular
+3. O resultado aparece na hora, calculado com os valores detectados na página: quanto falta cumprir no mês, a média necessária por dia útil restante, quanto falta trabalhar hoje e se você está à frente ou atrás do ritmo esperado
+4. Para ajustar, clique na linha de parâmetros acima do resultado: horas obrigatórias (padrão: 64), dias de férias (por exemplo, férias ainda não registradas no SECAF) e feriados/pontos facultativos. Cada dia de meio período é marcado com "p" (ex.: 24p,31p) e desconta 4h em vez de 8h. No mês atual, desmarque "Incluir as horas de hoje" se você não está trabalhando mas o relógio do SECAF está contando. Clique em Calcular para recalcular
 
 ## Recursos
 
 - Cálculo automático de horas presenciais baseado nas regras do PGD 2.0 do IBGE
 - Resultado imediato ao clicar no ícone, com destaque para quanto falta cumprir e a média necessária por dia útil restante
-- Indicador de ritmo: compara as horas trabalhadas com as esperadas até hoje, distribuindo as horas devidas igualmente pelos dias úteis do mês
+- Meta do dia: a média diária vale também para hoje e não muda ao longo do dia; a linha "Hoje" mostra quanto ainda falta, já descontando o que você trabalhou hoje
+- Indicador de ritmo: compara as horas trabalhadas até ontem com as esperadas, distribuindo as horas devidas igualmente pelos dias úteis do mês
 - Detecção automática dos feriados e pontos facultativos listados no SECAF (fins de semana são ignorados)
-- Detecção automática de pontos facultativos de meio período (ex.: "após as 13h", "até as 14 horas"), que descontam 4h em vez de 8h
+- Detecção automática de pontos facultativos de meio período (ex.: "após as 13h", "até as 14 horas"), que descontam 4h em vez de 8h e contam como meio dia na média diária e no ritmo
 - Detecção automática dos dias de férias já registrados na apuração do mês (com ajuste manual para férias futuras ainda não lançadas no SECAF)
 - Cruzamento automático entre a lista de feriados e os dias de férias, para não descontar duas vezes um feriado que cai durante as férias
 - Opção de incluir ou não o dia de hoje no cálculo
