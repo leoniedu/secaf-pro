@@ -76,7 +76,7 @@ function secaf() {
     if (isNaN(dia) || !ehDiaUtil(ano, mes, dia)) return;
     diasFeriadosSet0.add(dia);
     const textoDescricao = elementoDia.parentElement?.querySelector(".holidays__text")?.textContent || "";
-    if (/após\s+as\s+\d{1,2}\s*horas/i.test(textoDescricao)) {
+    if (/(após|a\s+partir\s+d[ae]s|até)\s+(?:[aà]s\s+)?\d{1,2}\s*(?:h|horas|:\d{2})/i.test(textoDescricao)) {
       diasFeriadosParciaisDetectados.add(dia);
     }
   });
