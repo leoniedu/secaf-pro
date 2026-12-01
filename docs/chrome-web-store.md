@@ -5,18 +5,17 @@ Tudo que você precisa para publicar o SECAF-PRO na Chrome Web Store, com os tex
 ## Pré-requisitos
 
 1. **Conta de desenvolvedor** — taxa única de US$ 5 em <https://chrome.google.com/webstore/devconsole>.
-2. **Pelo menos 1 screenshot** — 1280×800 ou 640×400 px (PNG ou JPEG). Sugestão: a página do SECAF com o modal de resultados aberto (borre dados pessoais antes).
+2. **Pelo menos 1 screenshot** — 1280×800 ou 640×400 px (PNG ou JPEG). Use [`docs/screenshot.png`](screenshot.png) (1280×800, já sem os dados pessoais do cabeçalho do SECAF). Ao mudar o visual do resultado, substitua-o por uma nova captura do painel aberto, cortada em 16:10 sem lotação, SIAPE e demais dados pessoais.
 
 ## Empacotamento (ZIP)
 
-Inclua apenas os arquivos da extensão — nada de `.git`, `githooks/`, `docs/` etc.:
+O hook `githooks/pre-push` gera `dist/secaf-pro.zip` a cada push, já com a versão incrementada. Envie esse arquivo em **Developer Dashboard → Items → New Item** (ou **Package → Upload new package**, para atualizar).
+
+Para gerar manualmente, a partir da raiz do repositório (apenas os arquivos da extensão — nada de `.git`, `githooks/`, `docs/` etc.):
 
 ```sh
-cd /Users/eleon/github/secaf-pro
-zip -r secaf-pro.zip manifest.json background.js secaf_helper.js error.html images -x "*.DS_Store"
+zip -r dist/secaf-pro.zip manifest.json background.js secaf_helper.js error.html images -x "*.DS_Store"
 ```
-
-Envie esse ZIP em **Developer Dashboard → Items → New Item**.
 
 ## Aba "Store listing"
 
@@ -37,11 +36,13 @@ Envie esse ZIP em **Developer Dashboard → Items → New Item**.
 > Como usar:
 > 1. Acesse o sistema SECAF e abra a apuração do mês desejado.
 > 2. Clique no ícone da extensão.
-> 3. Um formulário abre já preenchido com os valores detectados (horas obrigatórias, férias e feriados) — ajuste se necessário.
-> 4. Clique em Calcular: o relatório mostra se você está à frente ou atrás do ritmo esperado, quanto falta cumprir no mês e a média necessária por dia útil restante.
+> 3. O resultado aparece na hora: quanto falta cumprir no mês, a média necessária por dia útil restante e se você está à frente ou atrás do ritmo esperado.
+> 4. Se precisar, ajuste os valores detectados (horas obrigatórias, férias e feriados) e clique em Calcular.
 >
 > Recursos:
-> • Detecção automática de feriados e pontos facultativos a partir dos dias úteis do mês
+> • Resultado imediato ao clicar no ícone, com destaque para quanto falta cumprir e a média necessária por dia útil restante
+> • Indicador de ritmo: mostra se você está à frente ou atrás das horas esperadas até hoje
+> • Detecção automática dos feriados e pontos facultativos listados no SECAF, inclusive os de meio período (ex.: ponto facultativo após as 13h), que descontam 4h em vez de 8h
 > • Detecção automática dos dias de férias já registrados na apuração do mês (permite ajuste manual para férias futuras ainda não lançadas no SECAF)
 > • Cruzamento automático entre a lista de feriados e os dias de férias, para não descontar duas vezes um feriado que cai durante as férias
 > • Opção de incluir ou não o dia de hoje no cálculo
@@ -77,5 +78,5 @@ Envie esse ZIP em **Developer Dashboard → Items → New Item**.
 
 ## Recomendações antes de enviar
 
-1. **Bump de versão:** o hook de pre-push já cuida disso; confira apenas que a versão no ZIP enviado corresponde à do repositório.
+1. **Bump de versão:** o hook de pre-push já cuida disso e gera o ZIP; confira apenas que a versão no `dist/secaf-pro.zip` enviado corresponde à do `manifest.json`.
 2. **Revisão:** a primeira análise costuma levar de 1 a 3 dias úteis. Rejeições mais comuns: ícone placeholder, descrição vaga da finalidade única e permissões não justificadas — os textos acima cobrem esses pontos.

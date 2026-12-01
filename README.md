@@ -2,6 +2,8 @@
 
 Esta extensão para Chrome permite calcular horas presenciais no sistema SECAF do IBGE, com base nas regras do PGD 2.0.
 
+![Painel de resultado do SECAF-PRO sobre a apuração do mês no SECAF](docs/screenshot.png)
+
 ## Instalação
 
 Para instalar a extensão, siga estes passos:
@@ -16,18 +18,20 @@ Para instalar a extensão, siga estes passos:
 
 1. Acesse o sistema SECAF do IBGE e abra a apuração do mês desejado
 2. Clique no ícone da extensão na barra de ferramentas
-3. Um formulário abre já preenchido com os valores detectados na página: horas obrigatórias (padrão: 64), dias de férias e feriados/pontos facultativos — ajuste o que for preciso, por exemplo férias ainda não registradas no SECAF. Dias de meio período são marcados com "p" (ex.: 24p) e descontam 4h em vez de 8h
-4. Se estiver no mês atual, marque ou desmarque "Incluir as horas de hoje" (desmarque se você não está trabalhando mas o relógio do SECAF está contando)
-5. Clique em Calcular: o relatório mostra se você está à frente ou atrás do ritmo esperado, quanto falta cumprir no mês e a média necessária por dia útil restante. Ajuste os campos e recalcule quantas vezes quiser
+3. O resultado aparece na hora, calculado com os valores detectados na página: quanto falta cumprir no mês, a média necessária por dia útil restante e se você está à frente ou atrás do ritmo esperado
+4. Para ajustar, clique na linha de parâmetros acima do resultado: horas obrigatórias (padrão: 64), dias de férias (por exemplo, férias ainda não registradas no SECAF) e feriados/pontos facultativos. Dias de meio período são marcados com "p" (ex.: 24p) e descontam 4h em vez de 8h. No mês atual, desmarque "Incluir as horas de hoje" se você não está trabalhando mas o relógio do SECAF está contando. Clique em Calcular para recalcular
 
 ## Recursos
 
 - Cálculo automático de horas presenciais baseado nas regras do PGD 2.0 do IBGE
-- Detecção automática de feriados e pontos facultativos a partir dos dias úteis do mês
+- Resultado imediato ao clicar no ícone, com destaque para quanto falta cumprir e a média necessária por dia útil restante
+- Indicador de ritmo: compara as horas trabalhadas com as esperadas até hoje, distribuindo as horas devidas igualmente pelos dias úteis do mês
+- Detecção automática dos feriados e pontos facultativos listados no SECAF (fins de semana são ignorados)
+- Detecção automática de pontos facultativos de meio período (ex.: "após as 13h", "até as 14 horas"), que descontam 4h em vez de 8h
 - Detecção automática dos dias de férias já registrados na apuração do mês (com ajuste manual para férias futuras ainda não lançadas no SECAF)
 - Cruzamento automático entre a lista de feriados e os dias de férias, para não descontar duas vezes um feriado que cai durante as férias
 - Opção de incluir ou não o dia de hoje no cálculo
-- Exibição de resultados em formato de horas e minutos (ex: 8h30min) para melhor legibilidade
+- Horas no formato usual brasileiro: 39h50, 48h, 45min
 - Todo o processamento é local — nenhum dado sai do seu navegador
 - Compatível com o sistema SECAF do IBGE
 
@@ -46,10 +50,12 @@ Esta extensão foi desenvolvida usando JavaScript puro e APIs do Chrome. Ela fun
 
 Para contribuir com o desenvolvimento desta extensão:
 
-1. Clone este repositório
+1. Clone este repositório e ative os hooks do projeto: `git config core.hooksPath githooks`
 2. Faça suas alterações
 3. Teste a extensão localmente seguindo as instruções de instalação
 4. Envie um pull request com suas melhorias
+
+A cada push, o hook `githooks/pre-push` incrementa a versão em `manifest.json` e gera novamente `dist/secaf-pro.zip`, o pacote enviado à Chrome Web Store.
 
 ## Licença
 

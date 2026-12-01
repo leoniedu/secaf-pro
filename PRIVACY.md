@@ -1,6 +1,6 @@
 # Política de Privacidade — SECAF-PRO
 
-**Última atualização: 26 de julho de 2026**
+**Última atualização: 1º de dezembro de 2026**
 
 ## Coleta de dados
 
@@ -9,7 +9,7 @@ A extensão SECAF-PRO **não coleta, armazena nem transmite nenhum dado pessoal 
 ## Como a extensão funciona
 
 - A extensão só é executada quando o usuário clica no seu ícone, e somente em páginas do domínio `ibge.gov.br`.
-- Ao ser executada, ela lê informações já exibidas na página do sistema SECAF (mês de referência, dias úteis e horários registrados) e as combina com valores informados pelo próprio usuário (horas presenciais obrigatórias, dias de férias, feriados).
+- Ao ser executada, ela lê informações já exibidas na página do sistema SECAF (mês de referência, dias úteis, feriados e pontos facultativos listados, dias de férias e horários registrados) e as combina com valores informados pelo próprio usuário (horas presenciais obrigatórias, dias de férias, feriados).
 - Todo o cálculo acontece localmente, no navegador do usuário. Nenhuma informação sai do computador.
 - A extensão não usa cookies, não acessa armazenamento do navegador, não faz requisições de rede e não utiliza serviços de terceiros ou de análise (analytics).
 
