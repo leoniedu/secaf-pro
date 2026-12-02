@@ -364,6 +364,7 @@ function calcularHoras(dados, entradas) {
   return {
     diasDeFerias,
     diasDeTodosFeriados,
+    diasFeriadosParciais,
     diasDeFeriadosForaFerias,
     feriadosParciaisForaFerias,
     feriadosIntegraisForaFerias,
@@ -389,7 +390,7 @@ function calcularHoras(dados, entradas) {
 // owed/worked totals; then the day counts folded away under "Detalhes".
 function renderizarResultado(dados, resultado) {
   const {
-    diasDeFerias, diasDeTodosFeriados, diasDeFeriadosForaFerias,
+    diasDeFerias, diasDeTodosFeriados, diasFeriadosParciais, diasDeFeriadosForaFerias,
     feriadosParciaisForaFerias,
     horasDevidasMes, horasTrabalhadasMes, saldoHoras, diasUteisRestantes, diasMeioPeriodoRestantes,
     saldoHorasDia, pesoHoje, metaHoje, faltaHoje, jornadasDecorridas, esperadoAteOntem, ritmoDelta,
@@ -480,7 +481,7 @@ function renderizarResultado(dados, resultado) {
         <tr>
           <td style="${estCelDetalhe}">Feriados e pontos facultativos</td>
           <td style="${estCelDetalhe}">
-            ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDoMes(diasDeTodosFeriados)})` : ''}
+            ${feriadosEFacultativos}${feriadosEFacultativos > 0 ? ` (${formatarDiasDeFeriados(diasDeTodosFeriados, diasFeriadosParciais)})` : ''}
             ${diasDeFeriadosForaFerias.length < feriadosEFacultativos ? `<br>${feriadosEFacultativos - diasDeFeriadosForaFerias.length} durante as férias (sem desconto extra)` : ''}
             ${feriadosParciaisForaFerias > 0 ? `<br>${feriadosParciaisForaFerias} de meio período (desconto de 4h)` : ''}
           </td>
@@ -492,8 +493,8 @@ function renderizarResultado(dados, resultado) {
       </table>
       <p style="margin:8px 0 0;font-size:11px;color:#888;">
         Dias úteis restantes excluem feriados, pontos facultativos e férias informados acima;
-        dias de meio período contam como meio dia. A média por dia inclui hoje e parte das horas
-        trabalhadas até ontem; "Hoje" desconta o que já foi trabalhado hoje. Ritmo = horas devidas
+        dias de meio período contam como meio dia. A média por dia inclui hoje e é calculada a partir
+        das horas trabalhadas até ontem; "Hoje" desconta o que já foi trabalhado hoje. Ritmo = horas devidas
         distribuídas igualmente pelos dias úteis do mês, comparadas com as trabalhadas até ontem.
       </p>
     </details>
@@ -587,14 +588,23 @@ function formatarDiasDoMes(diasEntrada) {
   return partes.join(",");
 }
 
-// Helper function to render days back into the parsearDiasDeFeriados format:
-// full days collapsed into ranges, partial days listed individually with
-// a trailing "p".
+// Helper function to render days back into the parsearDiasDeFeriados format,
+// in day order: runs of full days collapsed into ranges, partial days listed
+// individually with a trailing "p" (e.g. "1-3,4p,5").
 function formatarDiasDeFeriados(dias, diasParciais) {
-  const diasIntegrais = dias.filter((dia) => !diasParciais.has(dia));
-  const partesIntegrais = formatarDiasDoMes(diasIntegrais);
-  const partesParciais = dias.filter((dia) => diasParciais.has(dia)).map((dia) => `${dia}p`);
-  return [partesIntegrais, ...partesParciais].filter((parte) => parte !== "").join(",");
+  const partes = [];
+  let integrais = [];
+  for (const dia of Array.from(new Set(dias)).sort((a, b) => a - b)) {
+    if (!diasParciais.has(dia)) {
+      integrais.push(dia);
+      continue;
+    }
+    if (integrais.length > 0) partes.push(formatarDiasDoMes(integrais));
+    integrais = [];
+    partes.push(`${dia}p`);
+  }
+  if (integrais.length > 0) partes.push(formatarDiasDoMes(integrais));
+  return partes.join(",");
 }
 
 // Helper function to calculate weekdays in month

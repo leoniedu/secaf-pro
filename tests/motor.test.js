@@ -378,6 +378,7 @@ describe("December 2026, as in the screenshot", () => {
     expect(texto).toContain("2h por dia (1h nos 2 dias de meio período) · 21 dias úteis restantes");
     expect(texto).toContain("Hoje: faltam 38min de 2h");
     expect(texto).not.toContain("do ritmo");
+    expect(texto).toContain("4 (8,24p,25,31p) 2 de meio período (desconto de 4h)");
   });
 
   test("first workday, today left out", () => {
@@ -432,6 +433,12 @@ describe("form input", () => {
     for (const texto of ["30-31p", "5p-9", "p", "24pp", "24x", "32p"]) {
       expect(motor.parsearDiasDeFeriados(texto, 31)).toBeNull();
     }
+  });
+
+  test("holidays are written back in day order", () => {
+    expect(motor.formatarDiasDeFeriados([25, 8, 31, 24], new Set([24, 31]))).toBe("8,24p,25,31p");
+    expect(motor.formatarDiasDeFeriados([1, 2, 3, 4, 5, 6, 7], new Set([4]))).toBe("1-3,4p,5-7");
+    expect(motor.formatarDiasDeFeriados([9, 10], new Set())).toBe("9-10");
   });
 
   test("prefilled text parses back to the same days", () => {
