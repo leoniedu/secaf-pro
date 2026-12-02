@@ -5,7 +5,12 @@ Tudo que você precisa para publicar o SECAF-PRO na Chrome Web Store, com os tex
 ## Pré-requisitos
 
 1. **Conta de desenvolvedor** — taxa única de US$ 5 em <https://chrome.google.com/webstore/devconsole>.
-2. **Pelo menos 1 screenshot** — 1280×800 ou 640×400 px (PNG ou JPEG). Use [`docs/screenshot.png`](screenshot.png) (1280×800, já sem os dados pessoais do cabeçalho do SECAF). Ao mudar o visual do resultado, substitua-o por uma nova captura do painel aberto, cortada em 16:10 sem lotação, SIAPE e demais dados pessoais.
+2. **Screenshots** — 1280×800 ou 640×400 px (PNG ou JPEG), até 5. Envie nesta ordem (todas 1280×800, já sem os dados pessoais do cabeçalho do SECAF):
+   1. [`docs/screenshot.png`](screenshot.png) — resultado sobre a apuração do mês;
+   2. [`docs/screenshot-editar.png`](screenshot-editar.png) — parâmetros abertos para edição;
+   3. [`docs/screenshot-detalhes.png`](screenshot-detalhes.png) — resultado com os detalhes abertos.
+
+   Ao mudar o visual do painel, substitua-as por novas capturas, cortadas em 16:10 sem lotação, SIAPE e demais dados pessoais.
 
 ## Empacotamento (ZIP)
 
